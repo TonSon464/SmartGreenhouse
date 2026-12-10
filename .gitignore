@@ -1,0 +1,3 @@
+# Python bytecode/cache (not covered by the existing per-project .gitignore files)
+**/__pycache__/
+**/*.pyc
