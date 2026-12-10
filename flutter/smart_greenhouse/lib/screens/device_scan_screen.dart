@@ -239,9 +239,12 @@ class _DeviceScanScreenState extends State<DeviceScanScreen>
         title: Text(s.addDevice),
         actions: const [LanguageButton()],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
           SizedBox(
             height: 230,
             child: Center(
@@ -322,7 +325,9 @@ class _DeviceScanScreenState extends State<DeviceScanScreen>
               child: Text(s.enterSetupManually),
             ),
           ],
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }

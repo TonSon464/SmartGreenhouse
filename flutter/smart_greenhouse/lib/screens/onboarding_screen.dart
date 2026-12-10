@@ -19,8 +19,11 @@ class OnboardingScreen extends StatelessWidget {
     final s = AppStrings.of(context);
     return Scaffold(
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
           children: [
             const Align(
               alignment: Alignment.centerRight,
@@ -137,6 +140,8 @@ class OnboardingScreen extends StatelessWidget {
               child: Text(s.alreadySetItUp),
             ),
           ],
+            ),
+          ),
         ),
       ),
     );

@@ -200,8 +200,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = _state;
-    final online = state?.online ?? false;
     final theme = Theme.of(context);
     final s = AppStrings.of(context);
 
@@ -227,12 +225,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   width: 10,
                   height: 10,
                   decoration: BoxDecoration(
-                    color: online ? Colors.green : Colors.red,
+                    color: (_state?.online ?? false)
+                        ? Colors.green
+                        : Colors.red,
                     shape: BoxShape.circle,
                   ),
                 ),
                 const SizedBox(width: 6),
-                Text(online ? s.online : s.offline),
+                Text((_state?.online ?? false) ? s.online : s.offline),
               ],
             ),
           ),
@@ -244,11 +244,101 @@ class _DashboardScreenState extends State<DashboardScreen> {
               onPressed: _refresh,
               child: const Icon(Icons.refresh),
             ),
-      body: state == null
-          ? (_offline
-              ? _offlineBody(theme)
-              : const Center(child: CircularProgressIndicator()))
-          : RefreshIndicator(
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          // Phone portrait: 2 columns. Landscape phone / tablet / split
+          // window: 3. Wide PC window: all four sensors in one row.
+          final sensorCols = width >= 1024 ? 4 : (width >= 600 ? 3 : 2);
+          // On wide screens the controls and automation cards sit side by
+          // side instead of stacking.
+          final sideBySide = width >= 900;
+
+          Widget centered(Widget child, double maxWidth) {
+            return Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxWidth),
+                child: child,
+              ),
+            );
+          }
+
+          final state = _state;
+          if (state == null) {
+            return _offline
+                ? centered(_offlineBody(theme), 640)
+                : const Center(child: CircularProgressIndicator());
+          }
+          final online = state.online;
+
+          final controlsCard = Card(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(
+              children: [
+                ControlSwitch(
+                  icon: Icons.local_drink,
+                  title: s.waterPump,
+                  subtitle: state.actuators.pump ? s.running : s.idle,
+                  value: state.actuators.pump,
+                  enabled: online && !_busy,
+                  onChanged: (v) => _command(() => _api.setPump(v)),
+                ),
+                const Divider(height: 1),
+                ControlSwitch(
+                  icon: Icons.lightbulb,
+                  title: s.growLight,
+                  subtitle:
+                      state.actuators.growLight ? s.onLabel : s.offLabel,
+                  value: state.actuators.growLight,
+                  enabled: online && !_busy,
+                  onChanged: (v) => _command(() => _api.setGrowLight(v)),
+                ),
+              ],
+            ),
+          );
+
+          final automationCard = Card(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s.automationMode,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  SegmentedButton<String>(
+                    segments: [
+                      ButtonSegment(
+                        value: 'auto',
+                        label: Text(s.autoMode),
+                        icon: const Icon(Icons.auto_mode),
+                        enabled: online && !_busy,
+                      ),
+                      ButtonSegment(
+                        value: 'manual',
+                        label: Text(s.manualMode),
+                        icon: const Icon(Icons.handyman),
+                        enabled: online && !_busy,
+                      ),
+                    ],
+                    selected: {state.mode},
+                    onSelectionChanged: (selection) =>
+                        _command(() => _api.setMode(selection.first)),
+                  ),
+                ],
+              ),
+            ),
+          );
+
+          return centered(
+            RefreshIndicator(
               onRefresh: _refresh,
               child: ListView(
                 padding: const EdgeInsets.all(16),
@@ -264,7 +354,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   Text(s.liveSensors, style: theme.textTheme.titleLarge),
                   const SizedBox(height: 8),
                   GridView.count(
-                    crossAxisCount: 2,
+                    crossAxisCount: sensorCols,
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     mainAxisSpacing: 12,
@@ -304,71 +394,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   const SizedBox(height: 20),
                   Text(s.controls, style: theme.textTheme.titleLarge),
                   const SizedBox(height: 8),
-                  Card(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Column(
+                  if (sideBySide)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        ControlSwitch(
-                          icon: Icons.local_drink,
-                          title: s.waterPump,
-                          subtitle: state.actuators.pump ? s.running : s.idle,
-                          value: state.actuators.pump,
-                          enabled: online && !_busy,
-                          onChanged: (v) => _command(() => _api.setPump(v)),
-                        ),
-                        const Divider(height: 1),
-                        ControlSwitch(
-                          icon: Icons.lightbulb,
-                          title: s.growLight,
-                          subtitle:
-                              state.actuators.growLight ? s.onLabel : s.offLabel,
-                          value: state.actuators.growLight,
-                          enabled: online && !_busy,
-                          onChanged: (v) => _command(() => _api.setGrowLight(v)),
-                        ),
+                        Expanded(child: controlsCard),
+                        const SizedBox(width: 12),
+                        Expanded(child: automationCard),
                       ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Card(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            s.automationMode,
-                            style: theme.textTheme.titleMedium,
-                          ),
-                          const SizedBox(height: 8),
-                          SegmentedButton<String>(
-                            segments: [
-                              ButtonSegment(
-                                value: 'auto',
-                                label: Text(s.autoMode),
-                                icon: const Icon(Icons.auto_mode),
-                                enabled: online && !_busy,
-                              ),
-                              ButtonSegment(
-                                value: 'manual',
-                                label: Text(s.manualMode),
-                                icon: const Icon(Icons.handyman),
-                                enabled: online && !_busy,
-                              ),
-                            ],
-                            selected: {state.mode},
-                            onSelectionChanged: (selection) =>
-                                _command(() => _api.setMode(selection.first)),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                    )
+                  else ...[
+                    controlsCard,
+                    const SizedBox(height: 12),
+                    automationCard,
+                  ],
                   const SizedBox(height: 12),
                   Card(
                     child: ListTile(
@@ -386,6 +425,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ],
               ),
             ),
+            1100,
+          );
+        },
+      ),
     );
   }
 }

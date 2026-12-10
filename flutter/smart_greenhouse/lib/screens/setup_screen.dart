@@ -433,9 +433,12 @@ class _SetupScreenState extends State<SetupScreen> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
           if (widget.offline)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -477,7 +480,9 @@ class _SetupScreenState extends State<SetupScreen> {
             icon: const Icon(Icons.public),
             label: Text(s.saveRemoteUrl),
           ),
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }
